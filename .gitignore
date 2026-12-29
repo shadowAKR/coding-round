@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 Prerequisites_and_submission_files.pdf
 .round-start
+node_modules/
+dist/
+.playwright-mcp/

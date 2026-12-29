@@ -3,6 +3,32 @@ name: round-start
 description: Start the 60-minute coding round. Use when the user pastes or points to the interview task, or says the round has started. Checks the environment, reads the task, and produces a short plan before any code is written.
 ---
 
+# Default stack
+
+Use this unless the task rules it out. If it does, say why in the plan.
+
+- Backend: Python, FastAPI, SQLModel, Postgres, Alembic. Everything is installed in `.venv`.
+- Frontend: Vite, React, TypeScript and Tailwind CSS, in `frontend/`. Build it only if the task needs a UI.
+- Tests: pytest for the backend, Vitest for the frontend, the Playwright MCP for live checks in a browser.
+
+The task is unknown until the round starts, so use only the parts it needs:
+
+- API only: no `frontend/`. FastAPI's `/docs` page is enough for a demo.
+- UI required: build and test the API for each must have first, then its screen.
+- UI wanted but minor, such as one table or upload form: suggest Jinja2 templates (installed) as the quicker option and let the user choose.
+- File import or data processing: keep the logic in plain functions, separate from the API, and decide how to handle bad rows, duplicates and repeat imports.
+- Script or command-line tool: no API or UI unless asked.
+- Existing code supplied: run it and its tests first, then follow its stack and conventions, not the default stack.
+- External service or LLM: put it behind one small module, mock it in tests, and ask who provides the key.
+- Django required: it is installed, with `pytest-django`. Use Django migrations.
+
+Tested setup details:
+
+- Alembic: `alembic init -t async migrations`, set `target_metadata = SQLModel.metadata` in `env.py`, and import the models there. Add `import sqlmodel` to `script.py.mako` before the first revision, or migrations with string columns fail with a `NameError`.
+- Sessions: use `AsyncSession` from `sqlmodel.ext.asyncio.session` and `await session.exec(...)`.
+- Frontend: `npm create vite@latest frontend -- --template react-ts --no-interactive`, then `npm install`, then `npm install -D vitest@4 jsdom @testing-library/react @testing-library/jest-dom`. Keep Vitest at 4: version 5 does not support the installed Node 20.
+- Tailwind 4: `npm install tailwindcss @tailwindcss/vite`, add `tailwindcss()` from `@tailwindcss/vite` to `plugins` in `vite.config.ts`, and replace `src/index.css` with `@import "tailwindcss";`. It needs no `tailwind.config.js` or PostCSS setup.
+
 # Start the round
 
 Budget from the interviewer's guide: Read 0-5, Plan 5-15, Must haves 15-40, Check 40-50, Polish 50-60.
@@ -13,19 +39,26 @@ Budget from the interviewer's guide: Read 0-5, Plan 5-15, Must haves 15-40, Chec
    - `.venv/bin/python -m pip check`
    - `git status -sb`
 3. Read the whole task and every supplied file before proposing anything. Inspect the real data: columns, types, blanks, duplicates, odd values.
-4. Reply with a plan that fits on one screen:
+4. Choose extra packages for this task, in two minutes at most. For each requirement, ask whether a well-known package makes it clearly simpler or safer than a few lines of code or what is already installed.
+   - Check that it is maintained and supports Python 3.14 (`.venv/bin/python -m pip install --dry-run <name>`) or Node 20 and React 19 (`npm view <name> version engines peerDependencies`).
+   - Prefer few packages, and ones the user can explain. Install them only after the plan is approved.
+5. Reply with a plan that fits on one screen:
    - Must haves, in the order the task lists them, each with how it will be proved to work
+   - How it works for the user, first in the plan: the workflow as numbered steps from start to finish, with what they do, what they see, and what happens when something goes wrong. Use plain words and a real example, with no code or technical terms, so that someone who only uses the app can follow it
+   - How it works in the backend: for each of those steps, the endpoint or function called, the validation and logic, what is read or written in the database, and what is returned
    - Data model, including keys, constraints and indexes
-   - Framework choice (FastAPI or Django) and the reason
+   - Task type, and whether it needs a frontend, quoting the words in the task that decide it
+   - Any departure from the default stack, and the reason
+   - Extra packages, each with the requirement it serves, or "none needed"
    - Assumptions, and questions that only the interviewer can answer
    - Bonus items, listed separately
-5. Wait for the user to approve the plan. The approach is the user's decision and they must be able to explain it.
+6. Wait for the user to approve the plan. The approach is the user's decision and they must be able to explain it.
 
 # While building
 
 - One must have at a time, in the task's order. Finish it with a test, then commit it.
 - Start no bonus item until every must have passes.
-- Every schema change goes through a migration (Alembic or Django), never `create_all` or manual SQL.
+- Every schema change goes through a migration (Alembic, or Django's own), never `create_all` or manual SQL.
 - Read `DATABASE_URL` from `.env`, and commit a `.env.example`.
 - The URL uses the plain `postgresql://` scheme. SQLAlchemy's async engine needs `postgresql+asyncpg://`, so convert it in the settings code and leave `.env` as the guide specifies.
 - Use a separate test database so tests never touch app data.
