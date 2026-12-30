@@ -1,8 +1,9 @@
 import type { ButtonHTMLAttributes } from 'react'
 
 const looks = {
-  primary: 'bg-teal text-white hover:bg-ink',
-  quiet: 'border border-line bg-white hover:border-teal hover:text-teal',
+  primary: 'border-post bg-post text-white hover:border-ink hover:bg-ink',
+  quiet: 'border-edge bg-white text-ink hover:border-ink hover:bg-desk',
+  link: 'border-transparent text-post underline hover:text-ink',
 }
 
 export function Button({ look = 'quiet', className = '', type = 'button', ...rest }:
@@ -10,7 +11,7 @@ export function Button({ look = 'quiet', className = '', type = 'button', ...res
   return (
     <button
       type={type}
-      className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 ${looks[look]} ${className}`}
+      className={`rounded border px-3.5 py-2 text-sm font-semibold transition-colors disabled:cursor-default disabled:opacity-50 ${looks[look]} ${className}`}
       {...rest}
     />
   )

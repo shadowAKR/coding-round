@@ -1,11 +1,15 @@
-import type { InputHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes } from 'react'
 
-export function Field({ label, hint, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+export const inputStyle = 'rounded border border-edge bg-white px-3 py-2 font-normal'
+
+export function Field({ label, hint, className = '', ...rest }:
+  InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+  const id = useId()
   return (
-    <label className="block text-sm font-medium">
-      {label}
-      <input className="mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 font-normal" {...rest} />
-      {hint && <span className="mt-1 block text-xs font-normal text-ink/60">{hint}</span>}
-    </label>
+    <div className={`text-sm ${className}`}>
+      <label htmlFor={id} className="font-semibold">{label}</label>
+      <input id={id} aria-describedby={hint && `${id}-hint`} className={`mt-1 block w-full text-base md:text-sm ${inputStyle}`} {...rest} />
+      {hint && <p id={`${id}-hint`} className="mt-1 text-muted">{hint}</p>}
+    </div>
   )
 }
