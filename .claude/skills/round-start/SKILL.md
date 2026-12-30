@@ -29,6 +29,46 @@ Tested setup details:
 - Frontend: `npm create vite@latest frontend -- --template react-ts --no-interactive`, then `npm install`, then `npm install -D vitest@4 jsdom @testing-library/react @testing-library/jest-dom`. Keep Vitest at 4: version 5 does not support the installed Node 20.
 - Tailwind 4: `npm install tailwindcss @tailwindcss/vite`, add `tailwindcss()` from `@tailwindcss/vite` to `plugins` in `vite.config.ts`, and replace `src/index.css` with `@import "tailwindcss";`. It needs no `tailwind.config.js` or PostCSS setup.
 
+# Code structure
+
+Structure the code like a large production application, whatever the task size. Create each folder when its first real file is needed; leave no empty or placeholder files.
+
+```
+pytest.ini  requirements.txt  .env.example  README.md  prompts.txt
+backend/
+  alembic.ini
+  migrations/
+  app/
+    main.py            creates the app, adds routers, middleware and error handlers
+    api/deps.py        shared dependencies, such as the database session
+    api/routes/        one router per resource: HTTP only, no business logic
+    core/              config, database engine, logging, exceptions
+    models/            SQLModel tables, all imported in __init__.py for Alembic
+    schemas/           request and response models, separate from the tables
+    services/          business logic; knows nothing about HTTP
+    repositories/      database queries
+  tests/unit/  tests/integration/
+frontend/src/
+  api/                 HTTP client and one file of calls per resource
+  components/ui/       reusable pieces: button, table, input
+  features/<name>/     components, hooks and types of one feature, with their tests
+  pages/               one per screen, assembled from features
+  hooks/  lib/  types/ shared code only
+```
+
+- Calls go one way: routes, then services, then repositories. Services raise the app's own exceptions, and handlers in `main.py` turn them into HTTP errors.
+- The service owns the transaction and commits once per operation. Repositories never commit.
+- Components never call `fetch` directly; they go through `api/`.
+- One resource or responsibility per file, named after it.
+- For a script, Django or supplied code, use the standard layout of that kind of project instead.
+
+Tested with this layout:
+
+- `pytest.ini` in the project root: `testpaths = backend/tests`, `pythonpath = backend`, `asyncio_mode = auto`, `asyncio_default_fixture_loop_scope = function`. Then `pytest -v` works from the root.
+- Run Alembic from `backend/`: `../.venv/bin/alembic upgrade head`.
+- Run the API from the root: `.venv/bin/uvicorn app.main:app --app-dir backend --reload`.
+- `.env` stays in the root, so `core/config.py` loads it by a path built from `__file__`, not from the current folder.
+
 # Start the round
 
 Budget from the interviewer's guide: Read 0-5, Plan 5-15, Must haves 15-40, Check 40-50, Polish 50-60.
@@ -43,12 +83,13 @@ Budget from the interviewer's guide: Read 0-5, Plan 5-15, Must haves 15-40, Chec
    - Check that it is maintained and supports Python 3.14 (`.venv/bin/python -m pip install --dry-run <name>`) or Node 20 and React 19 (`npm view <name> version engines peerDependencies`).
    - Prefer few packages, and ones the user can explain. Install them only after the plan is approved.
 5. Reply with a plan that fits on one screen:
-   - Must haves, in the order the task lists them, each with how it will be proved to work
    - How it works for the user, first in the plan: the workflow as numbered steps from start to finish, with what they do, what they see, and what happens when something goes wrong. Use plain words and a real example, with no code or technical terms, so that someone who only uses the app can follow it
    - How it works in the backend: for each of those steps, the endpoint or function called, the validation and logic, what is read or written in the database, and what is returned
+   - Must haves, in the order the task lists them, each with how it will be proved to work
    - Data model, including keys, constraints and indexes
    - Task type, and whether it needs a frontend, quoting the words in the task that decide it
-   - Any departure from the default stack, and the reason
+   - Folder structure: only the folders and main files this task needs
+   - Any departure from the default stack or structure, and the reason
    - Extra packages, each with the requirement it serves, or "none needed"
    - Assumptions, and questions that only the interviewer can answer
    - Bonus items, listed separately

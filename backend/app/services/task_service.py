@@ -1,14 +1,17 @@
 import base64
 import binascii
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.exceptions import Conflict, Invalid, NotFound
+from app.core.validation import VALIDATION
 from app.models import Task, User
 from app.repositories import email_repo, task_repo, user_repo
-from app.schemas.task import EventOut, TaskDetail, TaskOut, TaskPage, TaskPatch
+from app.schemas.email import EmailAccepted, EmailIn
+from app.schemas.task import EventOut, ReplyIn, TaskDetail, TaskOut, TaskPage, TaskPatch
+from app.services import intake_service
 from app.services.email_view import email_out
 from app.services.search_text import to_tsquery
 
@@ -100,6 +103,8 @@ async def _what_changed(db: AsyncSession, task: Task) -> str:
     latest = await task_repo.last_change(db, task.id)
     if latest:
         event, name = latest
+        if event.kind == "email" and name:
+            return f"{name} wrote a reply"
         if event.kind == "email":
             return "A new email arrived in this task"
         if event.kind == "merged":
@@ -141,6 +146,11 @@ async def update(db: AsyncSession, user: User, task_id: int, patch: TaskPatch) -
         task.status = patch.status
         task.has_new_reply = False
         changes.append(("done" if patch.status == "done" else "reopened", {}))
+    if "due_at" in sent and patch.due_at != task.due_at:
+        if patch.due_at and patch.due_at <= datetime.now(UTC):
+            raise Invalid(VALIDATION["due_at"]["message"])
+        task.due_at = patch.due_at
+        changes.append(("due", {"at": patch.due_at and patch.due_at.isoformat()}))
     if "has_new_reply" in sent and task.has_new_reply:
         task.has_new_reply = False
         changes.append(("seen", {}))
@@ -153,3 +163,20 @@ async def update(db: AsyncSession, user: User, task_id: int, patch: TaskPatch) -
         await task_repo.notify(db, user.team_id, task.id)
     await db.commit()
     return await _with_name(db, task)
+
+
+async def reply(db: AsyncSession, user: User, task_id: int, data: ReplyIn) -> EmailAccepted:
+    """Saved like any other email of the conversation. Nothing is sent: there is no mail server."""
+    task = await find(db, user.team_id, task_id)
+    latest = (await email_repo.latest(db, task.id, 1))[0]
+    subject = task.subject if task.subject.lower().startswith("re:") else f"Re: {task.subject}"
+    email = EmailIn(
+        id=f"app-{data.id}",
+        reply_to=latest.external_id,
+        from_address=f"{user.name} <{user.email}>",
+        subject=subject[:2000],
+        body=data.body,
+        # Below the email it answers, even if that sender's clock is ahead
+        sent_at=max(datetime.now(UTC), latest.sent_at + timedelta(milliseconds=1)),
+    )
+    return await intake_service.receive(db, user.team_id, email, user.id)

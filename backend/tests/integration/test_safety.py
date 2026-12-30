@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app.main import app
@@ -16,7 +18,7 @@ async def test_every_other_endpoint_needs_a_session(new_client, send, make_email
     await send(make_email("m1", body="top secret"))
     checked = 0
     for method, path in _api_paths():  # taken from the app, so a new endpoint is covered too
-        url = path.replace("{task_id}", "1").replace("{log_id}", "1")
+        url = re.sub(r"{\w+}", "1", path)
         answer = await new_client().request(method, url, json={} if method != "get" else None)
         assert answer.status_code == 401, (method, path)
         assert "secret" not in answer.text

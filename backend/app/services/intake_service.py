@@ -9,14 +9,17 @@ from app.schemas.email import EmailAccepted, EmailIn
 from app.services.search_text import index_words
 
 
-def _as_duplicate(existing, data: EmailIn) -> EmailAccepted:
-    same = (
-        existing.reply_to == data.reply_to
-        and existing.from_address == data.from_address
-        and existing.subject == data.subject
-        and existing.body == data.body
-        and existing.sent_at == data.sent_at
-    )
+def _as_duplicate(existing, data: EmailIn, author_id: int | None) -> EmailAccepted:
+    if author_id is not None:  # Send pressed twice: the time and the email it answers may differ
+        same = existing.author_id == author_id and existing.body == data.body
+    else:
+        same = existing.author_id is None and (
+            existing.reply_to == data.reply_to
+            and existing.from_address == data.from_address
+            and existing.subject == data.subject
+            and existing.body == data.body
+            and existing.sent_at == data.sent_at
+        )
     if not same:
         raise Conflict(f"Another email with the id {data.id!r} was already saved.")
     return EmailAccepted(id=data.id, task_id=existing.task_id, duplicate=True)
@@ -31,6 +34,7 @@ async def _merge(db: AsyncSession, keep: Task, other: Task) -> None:
         db, keep.id, "merged", other_task_id=other.id, other_assignee_id=other.assignee_id,
         other_status=other.status,
     )
+    keep.due_at = min(filter(None, (keep.due_at, other.due_at)), default=None)
     if keep.assignee_id is None:
         keep.assignee_id = other.assignee_id
     if other.status == "open":
@@ -46,13 +50,13 @@ async def receive(
 ) -> EmailAccepted:
     """Save an email and file it in its conversation. Returns only after the commit."""
     if existing := await email_repo.by_external_id(db, team_id, data.id):
-        return _as_duplicate(existing, data)
+        return _as_duplicate(existing, data, author_id)
     search_words = index_words(data.from_address, data.subject, data.body)
 
     # From here on one email at a time, so an email and its reply always see each other
     await task_repo.lock_intake(db, team_id)
     if existing := await email_repo.by_external_id(db, team_id, data.id):
-        return _as_duplicate(existing, data)
+        return _as_duplicate(existing, data, author_id)
 
     task_ids = await email_repo.related_task_ids(db, team_id, data.id, data.reply_to)
     if task_ids:

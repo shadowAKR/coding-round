@@ -58,5 +58,6 @@ Password = _text("password")
 LoginPassword = _text("login_password")
 TeamCode = _text("team_code")
 Note = _text("note")
+Reply = _text("reply")
 Minutes = Annotated[int, AfterValidator(_minutes), _with_message(VALIDATION["minutes"]["message"])]
 WorkDate = Annotated[date, AfterValidator(_not_future), _with_message(VALIDATION["work_date"]["message"])]

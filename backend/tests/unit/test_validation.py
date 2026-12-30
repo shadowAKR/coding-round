@@ -6,7 +6,7 @@ from pydantic import TypeAdapter, ValidationError
 from app.core import validation as v
 
 TYPES = {"name": v.Name, "email": v.EmailAddress, "password": v.Password, "login_password": v.LoginPassword,
-         "team_code": v.TeamCode, "note": v.Note, "minutes": v.Minutes, "work_date": v.WorkDate}
+         "team_code": v.TeamCode, "note": v.Note, "reply": v.Reply, "minutes": v.Minutes, "work_date": v.WorkDate}
 
 
 # The screens run the same cases in frontend/src/lib/validation.test.ts

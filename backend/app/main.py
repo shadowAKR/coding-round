@@ -7,8 +7,9 @@ from fastapi.responses import JSONResponse
 from app.api.errors import add_error_handlers
 from app.api.frontend import serve_frontend
 from app.api.origin import same_origin
-from app.api.routes import auth, emails, tasks, time_logs, ws
+from app.api.routes import auth, emails, notifications, tasks, time_logs, ws
 from app.services.live_service import hub
+from app.services.reminder_service import remind_forever
 from app.services.warm_up import warm_up
 
 
@@ -16,8 +17,10 @@ from app.services.warm_up import warm_up
 async def lifespan(_: FastAPI):
     await warm_up()
     listener = asyncio.create_task(hub.listen_forever())
+    reminders = asyncio.create_task(remind_forever())
     yield
     listener.cancel()
+    reminders.cancel()
 
 
 app = FastAPI(title="Team Inbox", lifespan=lifespan)
@@ -42,6 +45,6 @@ async def protect(request: Request, call_next):
     return response
 
 
-for route in (auth, emails, tasks, time_logs, ws):
+for route in (auth, emails, notifications, tasks, time_logs, ws):
     app.include_router(route.router)
 serve_frontend(app)  # last, because it answers every other address

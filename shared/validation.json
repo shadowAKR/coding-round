@@ -5,11 +5,16 @@
     "password": { "min": 8, "max": 200, "trim": false, "message": "Use 8 to 200 characters for the password." },
     "login_password": { "min": 1, "max": 200, "trim": false, "message": "Enter your password." },
     "team_code": { "min": 1, "max": 200, "trim": true, "message": "Enter the team code." },
-    "note": { "min": 0, "max": 500, "trim": true, "message": "Keep the note to 500 characters." }
+    "note": { "min": 0, "max": 500, "trim": true, "message": "Keep the note to 500 characters." },
+    "reply": { "min": 1, "max": 20000, "trim": true, "message": "Write a reply of up to 20,000 characters." }
   },
   "minutes": { "min": 1, "max": 1440, "message": "Enter whole minutes from 1 to 1440." },
   "work_date": { "message": "Choose today or an earlier day." },
+  "due_at": { "message": "Choose a time that is still to come." },
   "cases": [
+    { "rule": "reply", "value": " \n ", "ok": false },
+    { "rule": "reply", "value": "Try it now.", "ok": true },
+    { "rule": "reply", "repeat": ["x", 20001], "ok": false },
     { "rule": "name", "value": "Asha", "ok": true },
     { "rule": "name", "value": "   ", "ok": false },
     { "rule": "name", "value": "", "ok": false },

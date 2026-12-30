@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, Path, Query, Response
 
 from app.api.deps import CurrentUser, Db
-from app.schemas.task import TaskDetail, TaskOut, TaskPage, TaskPatch, View
+from app.schemas.email import EmailAccepted
+from app.schemas.task import ReplyIn, TaskDetail, TaskOut, TaskPage, TaskPatch, View
 from app.services import task_service
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
@@ -33,3 +34,11 @@ async def take(task_id: TaskId, user: CurrentUser, db: Db) -> TaskOut:
 @router.patch("/{task_id}")
 async def update(task_id: TaskId, patch: TaskPatch, user: CurrentUser, db: Db) -> TaskOut:
     return await task_service.update(db, user, task_id, patch)
+
+
+@router.post("/{task_id}/reply", status_code=201)
+async def reply(task_id: TaskId, data: ReplyIn, user: CurrentUser, db: Db, response: Response) -> EmailAccepted:
+    accepted = await task_service.reply(db, user, task_id, data)
+    if accepted.duplicate:
+        response.status_code = 200
+    return accepted
