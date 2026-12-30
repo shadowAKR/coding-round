@@ -48,6 +48,11 @@ export function TaskList({ view, q, selected, search }: { view: View; q: string;
                   <span className="min-w-0 flex-1 truncate">
                     {task.sender}{task.email_count > 1 && `, ${task.email_count} emails`}
                   </span>
+                  {task.due_at && task.status === 'open' && (
+                    <span className={`shrink-0 text-xs font-semibold ${new Date(task.due_at) < new Date() ? 'text-alarm' : 'text-ink'}`}>
+                      {new Date(task.due_at) < new Date() ? 'Overdue' : 'Due'} {shortDate(task.due_at)}
+                    </span>
+                  )}
                   {task.has_new_reply && <span className="rounded-[3px] bg-news px-1.5 text-xs font-semibold text-ink">New reply</span>}
                   <span className="max-w-32 truncate text-xs">
                     {task.status === 'done' ? 'Done' : task.assignee_id === null ? 'Unassigned' : task.assignee_id === me?.id ? 'You' : task.assignee_name}

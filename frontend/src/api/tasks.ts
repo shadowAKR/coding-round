@@ -13,6 +13,7 @@ export interface Task {
   has_new_reply: boolean
   email_count: number
   last_email_at: string
+  due_at: string | null
 }
 export interface Email {
   id: number
@@ -33,7 +34,7 @@ export interface TaskEvent {
 }
 export interface TaskDetail extends Task { emails: Email[]; events: TaskEvent[] }
 export interface TaskPage { items: Task[]; next_cursor: string | null }
-export interface TaskChange { status?: 'open' | 'done'; assignee_id?: number | null; has_new_reply?: false }
+export interface TaskChange { status?: 'open' | 'done'; assignee_id?: number | null; has_new_reply?: false; due_at?: string | null }
 
 export function getTasks(view: View, q: string, cursor: string | null) {
   const params = new URLSearchParams({ view, q })
@@ -44,3 +45,5 @@ export const getTask = (id: number, emails: number) => request<TaskDetail>('GET'
 export const takeTask = (id: number) => request<Task>('POST', `/tasks/${id}/take`)
 export const changeTask = (id: number, version: number, change: TaskChange) =>
   request<Task>('PATCH', `/tasks/${id}`, { version, ...change })
+export const replyToTask = (id: number, replyId: string, body: string) =>
+  request<void>('POST', `/tasks/${id}/reply`, { id: replyId, body })

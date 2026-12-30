@@ -28,3 +28,7 @@ export function checkAll(values: Partial<Record<RuleName, string>>, today?: stri
   }
   return problems
 }
+
+/** Like the API: a due date must still be to come. */
+export const checkDue = (value: string): string | undefined =>
+  new Date(value).getTime() > Date.now() ? undefined : validation.due_at.message

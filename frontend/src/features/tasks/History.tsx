@@ -11,6 +11,7 @@ function describe({ kind, actor_name, details }: TaskEvent): string {
     case 'reopened': return `${who} reopened the task`
     case 'seen': return `${who} saw the new reply`
     case 'merged': return `Task ${details.other_task_id} turned out to be the same conversation and was joined`
+    case 'due': return details.at ? `${who} set the due date to ${fullDate(String(details.at))}` : `${who} removed the due date`
     case 'time_logged': return `${who} added ${duration(Number(details.minutes))} for ${dayName(String(details.day))}`
     case 'time_changed': return `${who} changed a time entry to ${duration(Number(details.minutes))} for ${dayName(String(details.day))}`
     case 'time_removed': return `${who} deleted ${duration(Number(details.minutes))} for ${dayName(String(details.day))}`

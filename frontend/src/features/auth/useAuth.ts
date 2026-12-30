@@ -27,10 +27,6 @@ export function useLogout() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: logout,
-    onSuccess: () => {
-      client.setQueryData(['me'], null) // shows the sign-in screen
-      // The next person on this computer must not see cached emails
-      client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
-    },
+    onSuccess: () => client.setQueryData(['me'], null), // App then forgets everything else
   })
 }

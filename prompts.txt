@@ -78,3 +78,9 @@ Safe Only team members can read the emails, and no email can run code in the pag
 </pasted_content id="6216">
 
 make sure to add the proof screenshots of these criterias in the readme
+
+=== PROMPT 9 ===
+can you implement the pending functionalities
+
+=== PROMPT 10 (after interrupting Claude) ===
+continue

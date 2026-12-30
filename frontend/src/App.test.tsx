@@ -8,6 +8,7 @@ test('sign out shows the sign-in screen and forgets the emails', async () => {
   vi.stubGlobal('WebSocket', class { close() {} })
   vi.stubGlobal('fetch', async (url: string) => {
     if (url.endsWith('/logout')) return new Response(null, { status: 204 })
+    if (url.endsWith('/notifications')) return Response.json([])
     if (url.endsWith('/me')) return Response.json({ id: 1, name: 'Asha', email: 'a@b.co', team: 'T', timezone: 'Asia/Kolkata' })
     return Response.json({ items: [], next_cursor: null })
   })

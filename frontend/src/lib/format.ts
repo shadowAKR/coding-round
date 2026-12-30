@@ -15,6 +15,12 @@ export function duration(minutes: number): string {
   return rest ? `${hours} h ${rest} min` : `${hours} h`
 }
 
+/** For a date and time input, which uses this computer's time zone. */
+export function toLocalInput(iso: string): string {
+  const date = new Date(iso)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
 /** Today in the team's time zone, as YYYY-MM-DD: the same day the API uses. */
 export const today = (timeZone?: string): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())

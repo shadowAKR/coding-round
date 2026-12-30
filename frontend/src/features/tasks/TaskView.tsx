@@ -7,6 +7,8 @@ import { Stamp } from '../../components/ui/Stamp'
 import { useMe, useUsers } from '../auth/useAuth'
 import { EmailCard } from '../emails/EmailCard'
 import { TimeLogs } from '../time-logs/TimeLogs'
+import { ReplyForm } from '../emails/ReplyForm'
+import { DueDate } from './DueDate'
 import { History } from './History'
 import { useTask, useTaskAction } from './useTasks'
 
@@ -56,6 +58,7 @@ export function TaskView({ id, search }: { id: number; search: string }) {
             ? <Button look={mine ? 'primary' : 'quiet'} disabled={busy} onClick={() => change({ status: 'done' })}>Mark as done</Button>
             : <Button disabled={busy} onClick={() => change({ status: 'open' })}>Reopen</Button>}
         </div>
+        <DueDate dueAt={task.due_at} busy={busy} onChange={(due_at) => change({ due_at })} />
         {task.has_new_reply && (
           <div className="flex items-center gap-3 rounded bg-news px-3.5 py-2 text-sm font-semibold">
             <span className="flex-1">A new reply arrived after this task was done.</span>
@@ -69,6 +72,7 @@ export function TaskView({ id, search }: { id: number; search: string }) {
         <Button onClick={() => setEmailLimit(1000)}>Show older emails ({task.email_count - task.emails.length})</Button>
       )}
       {task.emails.map((email) => <EmailCard key={email.id} email={email} />)}
+      <ReplyForm taskId={task.id} />
       <TimeLogs taskId={task.id} assigneeId={task.assignee_id} />
       <History events={task.events} />
     </div>

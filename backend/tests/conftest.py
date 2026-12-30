@@ -16,7 +16,8 @@ from dotenv import dotenv_values  # noqa: E402
 
 _url = os.environ.get("DATABASE_URL") or dotenv_values(BACKEND.parent / ".env")["DATABASE_URL"]
 _parts = urlsplit(_url)
-TEST_DB = "team_inbox_test"
+# A suffix lets several groups of tests run side by side, each with its own database
+TEST_DB = "team_inbox_test" + "".join(filter(str.isalnum, os.environ.get("TEST_DB_SUFFIX", "")))
 os.environ["DATABASE_URL"] = urlunsplit(_parts._replace(path=f"/{TEST_DB}"))
 os.environ["INGEST_API_KEY"] = "test-key"
 os.environ["TEAM_SIGNUP_CODE"] = "test-code"
@@ -30,15 +31,18 @@ from app.main import app  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def _database():
-    async def recreate():
+    async def recreate(create: bool = True):
         admin = await asyncpg.connect(urlunsplit(_parts._replace(path="/postgres")))
         await admin.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
-        await admin.execute(f"CREATE DATABASE {TEST_DB}")
+        if create:
+            await admin.execute(f"CREATE DATABASE {TEST_DB}")
         await admin.close()
 
     asyncio.run(recreate())
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, check=True)
     subprocess.run([sys.executable, "-m", "scripts.add_team", "--default"], cwd=BACKEND, check=True)
+    yield
+    asyncio.run(recreate(create=False))
 
 
 @pytest_asyncio.fixture(autouse=True)

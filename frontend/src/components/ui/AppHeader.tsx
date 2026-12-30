@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import type { User } from '../../api/auth'
+import { Reminders } from '../../features/reminders/Reminders'
 import { useLogout } from '../../features/auth/useAuth'
 
 const tab = ({ isActive }: { isActive: boolean }) =>
@@ -25,6 +26,7 @@ export function AppHeader({ me, connected, onTasks }: { me: User; connected: boo
           Sign out
         </button>
       </header>
+      <Reminders />
       <div role="status">
         {!connected && (
           <p className="bg-news px-4 py-2 text-sm font-semibold">Connection lost, so this page may be out of date. Reconnecting…</p>

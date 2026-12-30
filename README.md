@@ -82,6 +82,18 @@ Jonas writes that the scanner is broken. Asha and Ravi are on the team.
 
 ![My time](docs/screenshots/11-my-time.png)
 
+**11. Reply in the app.** The reply joins the conversation, for everyone to see. It is saved but not emailed, because there is no mail server. Pressing the button twice saves it once.
+
+![A reply in the conversation](docs/screenshots/13-reply.png)
+
+**12. Set a due date.** The task's person gets a reminder at the top of every page, from 24 hours before the due date (`REMINDER_HOURS`). It goes away when they dismiss it, finish the task or give it away, or when the date changes.
+
+![Reminder above the task list](docs/screenshots/14-reminder.png)
+
+**If the connection drops**, the page says that it may be out of date. It reconnects and loads what changed by itself. Here the server was restarted:
+
+![Connection lost](docs/screenshots/15-connection-lost.png)
+
 **It also works on a phone.**
 
 <img src="docs/screenshots/12-phone.png" alt="A task on a phone" width="300">
@@ -92,9 +104,9 @@ Measured on 30 December 2026 on one laptop (12 CPU threads, 14 GB memory), with 
 
 | Criterion | Target | Result |
 |---|---|---|
-| Fast | under 200 ms | slowest of 787 lists and searches: **63 ms** |
-| Nothing lost | every accepted email is still there | 1,471 accepted, 6 crashes, **0 missing** |
-| Live | within 2 s | slowest of 357 changes: **40 ms** to the other person's connection; about 0.3 s until visible in the browser |
+| Fast | under 200 ms | slowest of 577 lists and searches: **84 ms** |
+| Nothing lost | every accepted email is still there | 1,747 accepted, 6 crashes, **0 missing** |
+| Live | within 2 s | slowest of 266 changes: **25 ms** to the other person's connection; about 0.3 s until visible in the browser |
 | Concurrent people | one gets it, the other is told | 20 people at once, 5 times: **1 winner, 19 told**, every time |
 | Concurrent emails | saved once, one task | same email 50 times at once: **1 saved**; email and reply together, 100 times: **100 tasks** |
 | Safe | members only, no code runs | every reading address refuses strangers; **no attack ran** in a real browser |
@@ -102,8 +114,8 @@ Measured on 30 December 2026 on one laptop (12 CPU threads, 14 GB memory), with 
 ### Fast
 
 - **What:** the task list with four filters, and eight kinds of search: rare, common, two words, first letter, no match and more.
-- **How:** 100,000 emails in 30,610 conversations. 20 signed-in people read lists and open tasks for 40 seconds, about one click a second each, while 10 emails a second arrive and a task keeps changing. Times include the network and are measured by the client. `scripts/load_test.py`
-- **Result:** slowest 63.2 ms, no errors. When nobody pauses between clicks: 2,729 answers, slowest 126.8 ms.
+- **How:** 100,000 emails in 30,610 conversations. 20 signed-in people read lists and open tasks for 30 seconds, about one click a second each, while 10 emails a second arrive and a task keeps changing. Times include the network and are measured by the client. `scripts/load_test.py`
+- **Result:** slowest 84.3 ms, no errors. When nobody pauses between clicks: 1,622 answers, slowest 121.1 ms.
 - **What I corrected:** the first run missed the target: 5 of 297 answers took over 200 ms, up to 291 ms. The queries took at most 14 ms, so I looked elsewhere: connections to the database were opened only when people arrived. Each server process now opens them before it starts serving. The next run had none over 200 ms (slowest 194 ms). The final run also spreads people's first clicks over a second instead of all in the same millisecond, which is part of the lower maximum.
 
 ![Load test output](docs/screenshots/result-fast.png)
@@ -112,7 +124,7 @@ Measured on 30 December 2026 on one laptop (12 CPU threads, 14 GB memory), with 
 
 - **What:** emails that got a 201 answer, while the app and the database are killed.
 - **How:** 8 senders send without pause. The app and the database each get `SIGKILL` three times. Afterwards every accepted id is looked up in PostgreSQL. `scripts/crash_test.py`
-- **Result:** 1,471 accepted, 0 missing. Emails sent while something was down got an error, not a false "saved", so a mail server would send them again.
+- **Result:** 1,747 accepted, 0 missing. Emails sent while something was down got an error, not a false "saved", so a mail server would send them again.
 
 ![Crash test output](docs/screenshots/result-nothing-lost.png)
 
@@ -120,7 +132,7 @@ Measured on 30 December 2026 on one laptop (12 CPU threads, 14 GB memory), with 
 
 - **What:** the time from one person's click until another person sees it.
 - **How:** during the load test, one person changes a task and another person's WebSocket waits for it. Then the same in two real browser windows, without a reload.
-- **Result:** 357 changes, median 9.7 ms, slowest 39.7 ms. In the browser, "done" was visible to the other person after 302 ms, and a new email after 213 ms. The page waits up to 200 ms to combine changes that arrive together.
+- **Result:** 266 changes, median 11.3 ms, slowest 24.8 ms. In the browser, "done" was visible to the other person after 310 ms, a new email after 206 ms, and a reply after 109 ms. The page waits up to 200 ms to combine changes that arrive together.
 
 ![Two browser windows](docs/screenshots/06-done-seen-live.png)
 
@@ -182,7 +194,7 @@ All API addresses are described at <http://localhost:8000/docs>.
 
 ## Tests
 
-160 tests: 115 for the backend and 45 for the screens. All pass. The full lists are in [all-tests.txt](docs/results/all-tests.txt) and [frontend-tests.txt](docs/results/frontend-tests.txt).
+186 tests: 134 for the backend and 52 for the screens. All pass. The full lists are in [all-tests.txt](docs/results/all-tests.txt) and [frontend-tests.txt](docs/results/frontend-tests.txt).
 
 ```bash
 .venv/bin/python -m pytest -v
@@ -191,6 +203,8 @@ All API addresses are described at <http://localhost:8000/docs>.
 ```bash
 cd frontend && npx vitest run
 ```
+
+The backend tests take about 30 seconds. To run groups side by side, give each its own database, for example `TEST_DB_SUFFIX=a .venv/bin/python -m pytest backend/tests/unit`.
 
 | Backend, in `backend/tests/` | What it checks |
 |---|---|
@@ -201,6 +215,7 @@ cd frontend && npx vitest run
 | `integration/test_safety.py` | Every address without signing in, other websites, 11 kinds of hostile HTML, plain text left as it is |
 | `integration/test_teams.py` | Teams never see each other's emails, tasks or people |
 | `integration/test_time_logs.py` | Totals against SQL, who may add and change, 24 hours a day, joined tasks |
+| `integration/test_reply_and_reminders.py` | Replies, sending twice, one reminder even with eight checks at once, when a reminder goes away, bad due dates |
 | `unit/test_search_text.py` | Word splitting, and that a search cannot inject query syntax |
 | `unit/test_validation.py` | The shared validation cases, on the API's side |
 
@@ -208,7 +223,8 @@ cd frontend && npx vitest run
 |---|---|
 | `App.test.tsx` | Signing out shows the sign-in screen and forgets the emails |
 | `pages/AuthPage.test.tsx` | Sign-up and sign-in forms, and errors from the API next to their field |
-| `features/tasks/TaskView.test.tsx` | "Already took this task", the version sent with a change, the locked frame |
+| `features/tasks/TaskView.test.tsx` | "Already took this task", the version sent with a change, the locked frame, replies, due dates |
+| `features/reminders/Reminders.test.tsx` | A reminder opens its task and can be dismissed |
 | `features/time-logs/TimeLogs.test.tsx` | Adding time, refused entries, and what others may do |
 | `lib/validation.test.ts` | The same shared validation cases, on the screens' side |
 
@@ -223,6 +239,8 @@ cd frontend && npx vitest run
 - **Live updates** use PostgreSQL `NOTIFY` inside the same transaction, passed to browsers over a WebSocket. This works across several server processes without another service. After a lost connection the page reloads its data.
 - **Search** looks at the start of words in sender, subject and text, using a GIN index. All words must be in the same email. Only the first 50,000 characters of an email are searchable.
 - **Emails cannot run code**, in three layers: the server cleans the HTML (`nh3`), it is shown in a sandboxed frame without scripts, and the page has a Content-Security-Policy. Remote images are removed, because they can tell the sender that an email was read.
+- **A reply is an email like any other.** It goes through the same code as incoming emails, so an answer to it joins the same task. The browser makes the reply's id, so sending it again after an error does not save it twice.
+- **Reminders are rows in the database.** Every server process checks for due tasks every 30 seconds, and a unique key allows one reminder per person and due date. A restart cannot lose or repeat one.
 - **Teams are separate.** The team code decides which team a person joins, and the intake key decides whose inbox an email lands in. Codes and keys are stored as hashes.
 - **Validation is written once**, in `shared/validation.json`. The API and the forms both read its limits and messages, and both run its test cases. The API always has the last word.
 - **Code structure:** `backend/app` goes from `api/routes` to `services` to `repositories`. `frontend/src` has `api`, `features` and `pages`.
@@ -232,7 +250,7 @@ cd frontend && npx vitest run
 - **Password and team-code guessing is not limited.** This is what I would fix next, before the app is reachable from the internet.
 - "Crash" here means the process dies. If the disk is lost, only a backup or a replica helps, and neither is set up.
 - Conversations show up to 1,000 emails.
-- Not built: writing replies in the app, and due dates with reminders.
+- Reminders show in the app only, so somebody who does not open it does not see them.
 
 ## Develop without Docker
 
