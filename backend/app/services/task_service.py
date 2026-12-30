@@ -52,7 +52,7 @@ async def list_tasks(db: AsyncSession, user: User, view: str, q: str, cursor: st
     )
 
 
-async def _find(db: AsyncSession, team_id: int, task_id: int) -> Task:
+async def find(db: AsyncSession, team_id: int, task_id: int) -> Task:
     """Follow merges, so an old link still opens the conversation."""
     task = await task_repo.get(db, team_id, task_id)
     while task and task.merged_into_id:
@@ -63,7 +63,7 @@ async def _find(db: AsyncSession, team_id: int, task_id: int) -> Task:
 
 
 async def get_detail(db: AsyncSession, user: User, task_id: int, email_limit: int) -> TaskDetail:
-    task = await _find(db, user.team_id, task_id)
+    task = await find(db, user.team_id, task_id)
     out = await _with_name(db, task)
     emails = await email_repo.latest(db, task.id, email_limit)
     events = await task_repo.events(db, task.id, 50)
@@ -83,9 +83,9 @@ async def take(db: AsyncSession, user: User, task_id: int) -> TaskOut:
         task_repo.add_event(db, task_id, "taken", user.id)
         await task_repo.notify(db, user.team_id, task_id)
         await db.commit()
-        return await _with_name(db, await _find(db, user.team_id, task_id))
+        return await _with_name(db, await find(db, user.team_id, task_id))
 
-    task = await _find(db, user.team_id, task_id)
+    task = await find(db, user.team_id, task_id)
     if task.id != task_id:
         raise await _conflict(db, "This task was joined with another one. Please look at it again.", task)
     if task.assignee_id == user.id and task.status == "open":
@@ -97,9 +97,9 @@ async def take(db: AsyncSession, user: User, task_id: int) -> TaskOut:
 
 
 async def _what_changed(db: AsyncSession, task: Task) -> str:
-    latest = await task_repo.events(db, task.id, 1)
+    latest = await task_repo.last_change(db, task.id)
     if latest:
-        event, name = latest[0]
+        event, name = latest
         if event.kind == "email":
             return "A new email arrived in this task"
         if event.kind == "merged":
@@ -115,7 +115,7 @@ async def lock_one(db: AsyncSession, user: User, task_id: int) -> Task:
         raise NotFound("This task does not exist.")
     task = locked[0]
     if task.merged_into_id:
-        target = await _find(db, user.team_id, task_id)
+        target = await find(db, user.team_id, task_id)
         raise await _conflict(db, "This task was joined with another one. Please look at it again.", target)
     return task
 

@@ -4,7 +4,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.exceptions import Conflict
 from app.models import Task
-from app.repositories import email_repo, task_repo
+from app.repositories import email_repo, task_repo, time_log_repo
 from app.schemas.email import EmailAccepted, EmailIn
 from app.services.search_text import index_words
 
@@ -26,6 +26,7 @@ async def _merge(db: AsyncSession, keep: Task, other: Task) -> None:
     """The email that just arrived shows that two tasks are one conversation."""
     await email_repo.move(db, other.id, keep.id)
     await task_repo.move_events(db, other.id, keep.id)
+    await time_log_repo.move(db, other.id, keep.id)
     task_repo.add_event(
         db, keep.id, "merged", other_task_id=other.id, other_assignee_id=other.assignee_id,
         other_status=other.status,

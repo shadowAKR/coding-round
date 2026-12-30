@@ -86,11 +86,17 @@ async def move_events(db: AsyncSession, from_task: int, to_task: int) -> None:
     await db.exec(update(TaskEvent).where(col(TaskEvent.task_id) == from_task).values(task_id=to_task))
 
 
-async def events(db: AsyncSession, task_id: int, limit: int) -> list[tuple[TaskEvent, str | None]]:
+async def last_change(db: AsyncSession, task_id: int) -> tuple[TaskEvent, str | None] | None:
+    """The newest event that raised the task's version; time entries do not."""
+    rows = await events(db, task_id, 1, col(TaskEvent.kind).not_like("time_%"))
+    return rows[0] if rows else None
+
+
+async def events(db: AsyncSession, task_id: int, limit: int, *where: Any) -> list[tuple[TaskEvent, str | None]]:
     query = (
         select(TaskEvent, User.name)
         .join(User, col(User.id) == TaskEvent.actor_id, isouter=True)
-        .where(TaskEvent.task_id == task_id)
+        .where(TaskEvent.task_id == task_id, *where)
         .order_by(col(TaskEvent.id).desc())
         .limit(limit)
     )
