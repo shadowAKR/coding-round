@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom'
 import type { View } from '../../api/tasks'
 import { Button } from '../../components/ui/Button'
 import { Notice } from '../../components/ui/Notice'
+import { Stamp } from '../../components/ui/Stamp'
 import { shortDate } from '../../lib/format'
+import { useMe } from '../auth/useAuth'
 import { useTaskList } from './useTasks'
 
 const empty: Record<View, string> = {
@@ -16,14 +18,15 @@ const empty: Record<View, string> = {
 
 export function TaskList({ view, q, selected, search }: { view: View; q: string; selected?: number; search: string }) {
   const tasks = useTaskList(view, q)
-  if (tasks.isPending) return <p className="p-5 text-sm text-ink/60">Loading tasks…</p>
+  const { data: me } = useMe()
+  if (tasks.isPending) return <p className="p-5 text-sm text-muted">Loading tasks…</p>
   const items = tasks.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {tasks.error && <div className="p-3"><Notice>{tasks.error.message}</Notice></div>}
       {!tasks.error && items.length === 0 && (
-        <p className="p-5 text-sm text-ink/60">{q ? `Nothing found for “${q}”.` : empty[view]}</p>
+        <p className="p-5 text-sm text-muted">{q ? `Nothing found for “${q}”.` : empty[view]}</p>
       )}
       <ul>
         {items.map((task) => (
@@ -31,22 +34,24 @@ export function TaskList({ view, q, selected, search }: { view: View; q: string;
             <Link
               to={{ pathname: `/tasks/${task.id}`, search }}
               aria-current={task.id === selected || undefined}
-              className={`block border-l-4 px-4 py-3 ${task.id === selected ? 'border-teal bg-teal-soft' : 'border-transparent hover:bg-mist'}`}
+              className={`flex items-center gap-3 px-3 py-2.5 ${task.id === selected ? 'bg-post-soft' : 'hover:bg-desk'}`}
             >
-              <span className="flex items-baseline gap-2">
-                <span className={`min-w-0 flex-1 truncate font-medium ${task.status === 'done' ? 'text-ink/60' : ''}`}>
-                  {task.subject || '(no subject)'}
+              <Stamp name={task.assignee_name} mine={task.assignee_id === me?.id} done={task.status === 'done'} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline gap-2">
+                  <span className={`min-w-0 flex-1 truncate text-[15px] font-semibold ${task.status === 'done' ? 'text-muted' : ''}`}>
+                    {task.subject || '(no subject)'}
+                  </span>
+                  <time className="text-xs text-muted" dateTime={task.last_email_at}>{shortDate(task.last_email_at)}</time>
                 </span>
-                <time className="text-xs text-ink/60" dateTime={task.last_email_at}>{shortDate(task.last_email_at)}</time>
-              </span>
-              <span className="mt-0.5 flex items-center gap-2 text-sm text-ink/70">
-                <span className="min-w-0 flex-1 truncate">
-                  {task.sender}{task.email_count > 1 && ` · ${task.email_count} emails`}
-                </span>
-                {task.has_new_reply && <span className="rounded bg-flag-soft px-1.5 text-xs font-medium text-flag">New reply</span>}
-                {task.status === 'done' && <span className="text-xs">Done</span>}
-                <span className={`max-w-28 truncate text-xs ${task.assignee_name ? 'font-medium text-teal' : ''}`}>
-                  {task.assignee_name ?? 'Unassigned'}
+                <span className="mt-0.5 flex items-center gap-2 text-[13px] text-muted">
+                  <span className="min-w-0 flex-1 truncate">
+                    {task.sender}{task.email_count > 1 && `, ${task.email_count} emails`}
+                  </span>
+                  {task.has_new_reply && <span className="rounded-[3px] bg-news px-1.5 text-xs font-semibold text-ink">New reply</span>}
+                  <span className="max-w-32 truncate text-xs">
+                    {task.status === 'done' ? 'Done' : task.assignee_id === null ? 'Unassigned' : task.assignee_id === me?.id ? 'You' : task.assignee_name}
+                  </span>
                 </span>
               </span>
             </Link>

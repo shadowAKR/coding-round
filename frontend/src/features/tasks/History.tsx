@@ -17,13 +17,13 @@ function describe({ kind, actor_name, details }: TaskEvent): string {
 
 export function History({ events }: { events: TaskEvent[] }) {
   return (
-    <details className="rounded-lg border border-line bg-white p-4 text-sm">
-      <summary className="cursor-pointer font-medium">History</summary>
+    <details className="rounded border border-line bg-white p-4 text-sm">
+      <summary className="cursor-pointer text-base font-bold">History</summary>
       <ul className="mt-3 space-y-1.5">
         {events.map((event) => (
           <li key={event.id} className="flex justify-between gap-4">
             <span>{describe(event)}</span>
-            <time className="shrink-0 text-ink/60" dateTime={event.created_at}>{fullDate(event.created_at)}</time>
+            <time className="shrink-0 text-muted" dateTime={event.created_at}>{fullDate(event.created_at)}</time>
           </li>
         ))}
       </ul>

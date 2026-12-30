@@ -3,10 +3,11 @@ import { Notice } from './components/ui/Notice'
 import { useMe } from './features/auth/useAuth'
 import { AuthPage } from './pages/AuthPage'
 import { InboxPage } from './pages/InboxPage'
+import { MyTimePage } from './pages/MyTimePage'
 
 export function App() {
   const { data: me, error, isPending } = useMe()
-  if (isPending) return <p className="p-10 text-ink/60">Loading…</p>
+  if (isPending) return <p className="p-10 text-muted">Loading…</p>
   if (me === undefined) return <div className="p-10"><Notice>{error?.message}</Notice></div>
   if (me === null) {
     return (
@@ -20,6 +21,7 @@ export function App() {
     <Routes>
       <Route path="/" element={<InboxPage me={me} />} />
       <Route path="/tasks/:id" element={<InboxPage me={me} />} />
+      <Route path="/time" element={<MyTimePage me={me} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

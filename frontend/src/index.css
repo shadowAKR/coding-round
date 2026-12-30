@@ -1,14 +1,24 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree";
 
 @theme {
-  --color-ink: #14213a;
-  --color-mist: #f3f6f7;
-  --color-line: #d9e1e4;
-  --color-teal: #0b6e6e;
-  --color-teal-soft: #dff0ef;
-  --color-flag: #b3401f;
-  --color-flag-soft: #fdeae3;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --color-ink: #17264d;
+  --color-muted: #55648a;
+  --color-desk: #edf1f8;
+  --color-line: #d5dced;
+  --color-edge: #8d9bbd;
+  --color-post: #1f4fbf;
+  --color-post-soft: #dce6fb;
+  --color-news: #ffd34d;
+  --color-alarm: #8f1d14;
+  --color-alarm-soft: #fbe4e1;
 }
 
-body { @apply bg-mist text-ink antialiased; }
-:focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; }
+body { @apply bg-desk text-ink antialiased; }
+:focus-visible { outline: 3px solid var(--color-post); outline-offset: 2px; }
+header.bar :focus-visible { outline-color: var(--color-news); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; animation: none !important; }
+}
