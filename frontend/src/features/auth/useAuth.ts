@@ -28,8 +28,9 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSuccess: () => {
-      client.clear() // the next person on this computer must not see cached emails
-      client.setQueryData(['me'], null)
+      client.setQueryData(['me'], null) // shows the sign-in screen
+      // The next person on this computer must not see cached emails
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
     },
   })
 }

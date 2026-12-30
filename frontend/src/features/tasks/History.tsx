@@ -1,5 +1,5 @@
 import type { TaskEvent } from '../../api/tasks'
-import { fullDate } from '../../lib/format'
+import { dayName, duration, fullDate } from '../../lib/format'
 
 function describe({ kind, actor_name, details }: TaskEvent): string {
   const who = actor_name ?? 'Someone'
@@ -11,6 +11,9 @@ function describe({ kind, actor_name, details }: TaskEvent): string {
     case 'reopened': return `${who} reopened the task`
     case 'seen': return `${who} saw the new reply`
     case 'merged': return `Task ${details.other_task_id} turned out to be the same conversation and was joined`
+    case 'time_logged': return `${who} added ${duration(Number(details.minutes))} for ${dayName(String(details.day))}`
+    case 'time_changed': return `${who} changed a time entry to ${duration(Number(details.minutes))} for ${dayName(String(details.day))}`
+    case 'time_removed': return `${who} deleted ${duration(Number(details.minutes))} for ${dayName(String(details.day))}`
     default: return `${who}: ${kind}`
   }
 }

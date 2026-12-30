@@ -1,0 +1,8 @@
+$ python -m scripts.crash_test
+SIGKILL app: 226 accepted before, accepting again after 3.4 s
+SIGKILL db: 442 accepted before, accepting again after 1.1 s
+SIGKILL app: 658 accepted before, accepting again after 3.2 s
+SIGKILL db: 878 accepted before, accepting again after 0.5 s
+SIGKILL app: 1071 accepted before, accepting again after 3.4 s
+SIGKILL db: 1267 accepted before, accepting again after 0.5 s
+Accepted: 1471. Not accepted while down: 1167. Missing after the crashes: 0
