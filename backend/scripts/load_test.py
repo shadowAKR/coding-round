@@ -59,6 +59,7 @@ async def main(url: str, password: str, seconds: int, pause: float) -> None:
         return answer
 
     async def read(person):
+        await asyncio.sleep(random.uniform(0, pause))  # people do not all click in the same millisecond
         while time.perf_counter() < end:
             name = random.choice(list(READS))
             answer = await timed(name, person.get("/api/tasks", params=READS[name]))

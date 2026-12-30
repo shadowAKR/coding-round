@@ -47,3 +47,12 @@ async def test_wrong_password_and_logout(new_client, sign_up):
     stolen = new_client()
     stolen.cookies.update(token)
     assert (await stolen.get("/api/auth/me")).status_code == 401
+
+
+async def test_errors_name_the_field_and_never_repeat_the_password(new_client):
+    answer = await new_client().post("/api/auth/signup", json=NEW | {"email": "nope", "password": "secret"})
+    assert answer.json()["errors"] == [
+        {"field": "email", "message": "Enter a valid email address."},
+        {"field": "password", "message": "Use 8 to 200 characters for the password."},
+    ]
+    assert "secret" not in answer.text

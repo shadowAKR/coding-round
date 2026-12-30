@@ -1,22 +1,18 @@
 from datetime import date
-from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
-from app.schemas.common import CleanStr
-
-Minutes = Annotated[int, Field(ge=1, le=1440)]
-Note = Annotated[CleanStr, Field(max_length=500)]
+from app.core.validation import Minutes, Note, WorkDate
 
 
 class TimeLogIn(BaseModel):
-    work_date: date
+    work_date: WorkDate
     minutes: Minutes
     note: Note = ""
 
 
 class TimeLogPatch(BaseModel):
-    work_date: date | None = None
+    work_date: WorkDate | None = None
     minutes: Minutes | None = None
     note: Note | None = None
 

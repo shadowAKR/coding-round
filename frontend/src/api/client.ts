@@ -1,8 +1,11 @@
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  /** What is wrong with each form field, as the API sees it */
+  fields: Record<string, string>
+  constructor(status: number, message: string, fields: Record<string, string> = {}) {
     super(message)
     this.status = status
+    this.fields = fields
   }
 }
 
@@ -20,7 +23,12 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   if (response.status === 204) return undefined as T
   const data = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new ApiError(response.status, data?.detail ?? 'Something went wrong. Please try again.')
+    const problems: { field: string; message: string }[] = data?.errors ?? []
+    throw new ApiError(
+      response.status,
+      data?.detail ?? 'Something went wrong. Please try again.',
+      Object.fromEntries(problems.map(({ field, message }) => [field, message])),
+    )
   }
   return data as T
 }

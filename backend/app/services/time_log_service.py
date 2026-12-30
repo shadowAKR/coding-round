@@ -1,11 +1,10 @@
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from itertools import groupby
-from zoneinfo import ZoneInfo
 
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.core.config import settings
 from app.core.exceptions import Forbidden, Invalid, NotFound
+from app.core.validation import team_today
 from app.models import TimeLog, User
 from app.repositories import task_repo, time_log_repo
 from app.schemas.time_log import DayTime, MyTime, TaskTime, TimeLogIn, TimeLogOut, TimeLogPatch
@@ -15,18 +14,12 @@ DAY_MINUTES = 24 * 60
 HISTORY_DAYS = 60
 
 
-def _today() -> date:
-    return datetime.now(ZoneInfo(settings.team_timezone)).date()
-
-
 def _out(row: tuple[TimeLog, str, str]) -> TimeLogOut:
     log, subject, user_name = row
     return TimeLogOut(**log.model_dump(exclude={"created_at"}), subject=subject, user_name=user_name)
 
 
 async def _check_day(db: AsyncSession, user: User, day: date, minutes: int, except_id: int | None = None) -> None:
-    if day > _today():
-        raise Invalid("Time can't be logged for a day that has not come yet.")
     await time_log_repo.lock_user(db, user.id)
     logged = await time_log_repo.minutes_on(db, user.id, day, except_id)
     if logged + minutes > DAY_MINUTES:
@@ -40,7 +33,7 @@ async def for_task(db: AsyncSession, user: User, task_id: int) -> TaskTime:
 
 
 async def mine(db: AsyncSession, user: User) -> MyTime:
-    rows = await time_log_repo.for_user(db, user.id, _today() - timedelta(days=HISTORY_DAYS))
+    rows = await time_log_repo.for_user(db, user.id, team_today() - timedelta(days=HISTORY_DAYS))
     days = []
     for day, group in groupby((_out(row) for row in rows), key=lambda item: item.work_date):
         items = list(group)

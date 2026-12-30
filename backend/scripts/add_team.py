@@ -20,7 +20,7 @@ async def main(args: argparse.Namespace) -> None:
             print(f"Team {team.name!r} is ready.")
         else:
             try:
-                team, key = await team_service.add_team(db, args.name, args.code)
+                team, key = await team_service.add_team(db, args.name.strip(), args.code.strip())
             except AppError as error:
                 raise SystemExit(error.message) from None
             print(f"Team {team.name!r} created. People join it with the code you chose.")

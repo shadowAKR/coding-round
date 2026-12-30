@@ -5,11 +5,11 @@ from pydantic import AfterValidator
 
 def storable(value: str) -> str:
     if "\x00" in value:  # PostgreSQL cannot store it
-        raise ValueError("must not contain NUL characters")
+        raise ValueError("This text must not contain NUL characters.")
     try:
         value.encode()
     except UnicodeEncodeError:
-        raise ValueError("must be valid Unicode text") from None
+        raise ValueError("This text must be valid Unicode text.") from None
     return value
 
 

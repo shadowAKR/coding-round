@@ -44,3 +44,14 @@ test('others see the entries but cannot add or change them', async () => {
   expect(await screen.findByText('Checked cable')).toBeInTheDocument()
   expect(screen.queryByRole('button')).toBeNull()
 })
+
+test('a wrong entry is explained and not sent', async () => {
+  const fetch = show(2)
+  fireEvent.change(await screen.findByLabelText('Day'), { target: { value: '2999-01-01' } })
+  fireEvent.change(screen.getByLabelText('Minutes'), { target: { value: '1441' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add time' }))
+  expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
+    'Choose today or an earlier day.', 'Enter whole minutes from 1 to 1440.',
+  ])
+  expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+})

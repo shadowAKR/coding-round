@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api", tags=["auth"])
 
 async def _out(db: Db, user: User) -> UserOut:
     team = await team_repo.by_id(db, user.team_id)
-    return UserOut(id=user.id, name=user.name, email=user.email, team=team.name)
+    return UserOut(id=user.id, name=user.name, email=user.email, team=team.name, timezone=settings.team_timezone)
 
 
 async def _signed_in(db: Db, response: Response, user: User, token: str) -> UserOut:

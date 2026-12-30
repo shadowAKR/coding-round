@@ -15,11 +15,9 @@ export function duration(minutes: number): string {
   return rest ? `${hours} h ${rest} min` : `${hours} h`
 }
 
-/** Today on this person's calendar, as YYYY-MM-DD. */
-export function today(): string {
-  const now = new Date()
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
-}
+/** Today in the team's time zone, as YYYY-MM-DD: the same day the API uses. */
+export const today = (timeZone?: string): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 
 const calendarDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 /** A day without a time must not shift with the time zone, so it is read as local midnight. */

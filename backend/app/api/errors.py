@@ -20,10 +20,14 @@ async def _app_error(_: Request, error: AppError) -> JSONResponse:
 async def _invalid(_: Request, error: RequestValidationError) -> JSONResponse:
     # The rejected input is left out: it may be a password or text that is not valid Unicode
     problems = [
-        {"field": ".".join(str(part) for part in e["loc"][1:]), "message": e["msg"]}
+        {"field": ".".join(str(part) for part in e["loc"][1:]), "message": e["msg"].removeprefix("Value error, ")}
         for e in error.errors()
     ]
-    detail = "; ".join(f"{p['field']}: {p['message']}" for p in problems)
+    # Our own messages are complete sentences; the built-in ones need the field's name
+    detail = " ".join(
+        p["message"] if e["type"] == "value_error" else f"{p['field']}: {p['message']}."
+        for p, e in zip(problems, error.errors())
+    )
     return JSONResponse({"detail": detail.encode("utf-8", "replace").decode(), "errors": problems}, 422)
 
 

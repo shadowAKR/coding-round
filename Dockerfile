@@ -1,5 +1,6 @@
 FROM node:20-alpine AS frontend
-WORKDIR /build
+WORKDIR /build/frontend
+COPY shared/ ../shared/
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
@@ -9,8 +10,9 @@ FROM python:3.14-slim
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
+COPY shared/ shared/
 COPY backend/ backend/
-COPY --from=frontend /build/dist frontend/dist
+COPY --from=frontend /build/frontend/dist frontend/dist
 RUN useradd --system team
 USER team
 WORKDIR /app/backend
