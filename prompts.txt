@@ -1,0 +1,80 @@
+=== PROMPT 1 ===
+The task is available in the Task.pdf file, i want you to analyze the requirements and make a plan to implement it.
+Use fastapi, alembic, sqlmodels in the BE, and for the FE part you can use react and tailwind css. dont write any code until i tell you. ask if you have any doubts
+
+=== ANSWERS TO CLAUDE'S QUESTIONS BEFORE THE PLAN (between prompts 1 and 2) ===
+Who may send emails to POST /api/emails? -> Secret key required (Recommended)
+What should happen when a new reply arrives in a conversation whose task is already done? -> Stay done, show a marker
+How should HTML emails be shown in the page? -> Formatted, in a locked frame (Recommended)
+Which bonus items should go in the plan? -> the user will be able to add time logs of their task on each day,Single start command,Reply in the app,Due date and reminder
+
+=== COMMENT ON THE PLAN, FIRST VERSION (plan sent back) ===
+time log adding feature can be considered as an addition to make it better
+
+=== COMMENTS ON THE PLAN, SECOND VERSION (plan sent back) ===
+On selected text:
+> ign-up screen.
+a sign up screen is also needed, use the same login screen with some updates, and a seperate API
+
+On selected text:
+> A reply whose parent never arrives still becomes a task.
+i dont understand make it clear
+
+(The third version of the plan was approved.)
+
+=== PROMPT 2 ===
+<pasted_content id="6216">
+Criteria What must be true
+Fast The task list and the search answer in under 200 milliseconds, with 100,000 emails and 20 people
+using the app
+Nothing lost Once the API has accepted an email, it is still there after the app or the database crashes
+Live When one person changes a task, the others see it within 2 seconds, without a reload
+Concurrent
+people
+When two people take the same task at the same moment, only one gets it and the other is told.
+No change to a task is lost silently
+Concurrent
+emails
+When the same email arrives many times at once, it is saved once. When an email and its reply
+arrive at the same moment, they still become one task
+Safe Only team members can read the emails, and no email can run code in the page
+</pasted_content id="6216">
+
+write test cases for these criterias and also look for other edge cases and normal scenarios and write tests for that too
+
+=== PROMPT 3 ===
+Prove each one in the README: what you tested, how you tested it, and the result you measured. How you reach it is
+your decision.
+
+=== PROMPT 4 ===
+setup team code as '1234' for the default seeding team, so that i can use it to sign up users for testing. Also how a new team is created with a separate code?, create a script also for adding a team with a team code
+
+=== PROMPT 5 ===
+use claude design parallely to buid a UI for this application using frontend-skill
+
+=== PROMPT 6 ===
+since there is no email server, how we are going to mimic emails and call the API to add task?
+may be we need a script for calling the API and adding task in the app, conversation should be handled properly on the scripts. API validations should be proper and on FE also validatons should be applied properly and BE and FE should be in sync on validations
+
+=== PROMPT 7 ===
+add screenshot proofs of every functionality in the readme. also every tests, and the scripts should be available in the readme. the first time setup part should be available. for a new user that works on this application should be able to easily understand the workflow by reading the readme file
+
+=== PROMPT 8 ===
+<pasted_content id="6216">
+Criteria What must be true
+Fast The task list and the search answer in under 200 milliseconds, with 100,000 emails and 20 people
+using the app
+Nothing lost Once the API has accepted an email, it is still there after the app or the database crashes
+Live When one person changes a task, the others see it within 2 seconds, without a reload
+Concurrent
+people
+When two people take the same task at the same moment, only one gets it and the other is told.
+No change to a task is lost silently
+Concurrent
+emails
+When the same email arrives many times at once, it is saved once. When an email and its reply
+arrive at the same moment, they still become one task
+Safe Only team members can read the emails, and no email can run code in the page
+</pasted_content id="6216">
+
+make sure to add the proof screenshots of these criterias in the readme
