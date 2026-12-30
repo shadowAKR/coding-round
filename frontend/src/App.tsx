@@ -1,0 +1,26 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { Notice } from './components/ui/Notice'
+import { useMe } from './features/auth/useAuth'
+import { AuthPage } from './pages/AuthPage'
+import { InboxPage } from './pages/InboxPage'
+
+export function App() {
+  const { data: me, error, isPending } = useMe()
+  if (isPending) return <p className="p-10 text-ink/60">Loading…</p>
+  if (me === undefined) return <div className="p-10"><Notice>{error?.message}</Notice></div>
+  if (me === null) {
+    return (
+      <Routes>
+        <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
+        <Route path="*" element={<AuthPage key="login" mode="login" />} />
+      </Routes>
+    )
+  }
+  return (
+    <Routes>
+      <Route path="/" element={<InboxPage me={me} />} />
+      <Route path="/tasks/:id" element={<InboxPage me={me} />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
