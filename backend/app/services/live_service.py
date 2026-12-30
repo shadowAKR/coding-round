@@ -14,18 +14,21 @@ _QUEUE_SIZE = 100
 
 class LiveHub:
     def __init__(self) -> None:
-        self._queues: set[asyncio.Queue[str]] = set()
+        self._queues: dict[asyncio.Queue[str], int] = {}
 
-    def subscribe(self) -> asyncio.Queue[str]:
+    def subscribe(self, team_id: int) -> asyncio.Queue[str]:
         queue: asyncio.Queue[str] = asyncio.Queue(_QUEUE_SIZE)
-        self._queues.add(queue)
+        self._queues[queue] = team_id
         return queue
 
     def unsubscribe(self, queue: asyncio.Queue[str]) -> None:
-        self._queues.discard(queue)
+        self._queues.pop(queue, None)
 
     def publish(self, message: str) -> None:
-        for queue in self._queues:
+        team = json.loads(message).get("team")  # none for a resync, which everyone gets
+        for queue, team_id in self._queues.items():
+            if team not in (None, team_id):
+                continue
             if queue.full():  # a slow browser reloads everything instead of missing something
                 while not queue.empty():
                     queue.get_nowait()

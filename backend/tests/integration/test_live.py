@@ -4,11 +4,14 @@ import json
 import socket
 import time
 
+import pytest
 import pytest_asyncio
 import uvicorn
 import websockets
 
+from app.core.database import SessionFactory
 from app.main import app
+from app.services import team_service
 
 
 @pytest_asyncio.fixture
@@ -63,3 +66,13 @@ async def test_strangers_and_other_sites_get_no_live_updates(server, sign_up):
     assert await _refused(server, {})
     assert await _refused(server, {"Cookie": "team_inbox_session=guess"})
     assert await _refused(server, _cookie(asha) | {"Origin": "https://evil.example"})
+
+
+async def test_another_team_is_not_told(server, sign_up, send, make_email):
+    async with SessionFactory() as db:
+        await team_service.add_team(db, "Support", "5678")
+    sam = await sign_up("Sam", "5678")
+    async with websockets.connect(server, additional_headers=_cookie(sam)) as ws:
+        await send(make_email("m1"))
+        with pytest.raises(TimeoutError):
+            await asyncio.wait_for(ws.recv(), 1)

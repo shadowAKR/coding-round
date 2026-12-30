@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api.errors import add_error_handlers
+from app.api.frontend import serve_frontend
 from app.api.origin import same_origin
 from app.api.routes import auth, emails, tasks, ws
 from app.services.live_service import hub
@@ -41,3 +42,4 @@ async def protect(request: Request, call_next):
 
 for route in (auth, emails, tasks, ws):
     app.include_router(route.router)
+serve_frontend(app)  # last, because it answers every other address

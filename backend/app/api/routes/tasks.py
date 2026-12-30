@@ -20,9 +20,9 @@ async def list_tasks(
 
 @router.get("/{task_id}")
 async def get_task(
-    task_id: TaskId, _: CurrentUser, db: Db, emails: Annotated[int, Query(ge=1, le=1000)] = 50
+    task_id: TaskId, user: CurrentUser, db: Db, emails: Annotated[int, Query(ge=1, le=1000)] = 50
 ) -> TaskDetail:
-    return await task_service.get_detail(db, task_id, emails)
+    return await task_service.get_detail(db, user, task_id, emails)
 
 
 @router.post("/{task_id}/take")

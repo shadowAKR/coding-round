@@ -1,6 +1,6 @@
 import { request } from './client'
 
-export interface User { id: number; name: string; email: string }
+export interface User { id: number; name: string; email: string; team: string }
 export interface LoginData { email: string; password: string }
 export interface SignupData extends LoginData { name: string; team_code: string }
 

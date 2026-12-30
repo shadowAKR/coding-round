@@ -4,12 +4,9 @@ from typing import Annotated
 from fastapi import Cookie, Depends, Header
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.core.config import settings
 from app.core.database import SessionFactory
-from app.core.exceptions import Unauthorized
-from app.core.security import same_secret
-from app.models import User
-from app.services import auth_service
+from app.models import Team, User
+from app.services import auth_service, team_service
 
 SESSION_COOKIE = "team_inbox_session"
 
@@ -29,6 +26,8 @@ async def get_user(db: Db, token: Annotated[str | None, Cookie(alias=SESSION_COO
 CurrentUser = Annotated[User, Depends(get_user)]
 
 
-def require_api_key(x_api_key: Annotated[str | None, Header()] = None) -> None:
-    if x_api_key is None or not same_secret(x_api_key, settings.ingest_api_key):
-        raise Unauthorized("A valid X-API-Key header is needed.")
+async def get_intake_team(db: Db, x_api_key: Annotated[str | None, Header()] = None) -> Team:
+    return await team_service.team_for_intake_key(db, x_api_key)
+
+
+IntakeTeam = Annotated[Team, Depends(get_intake_team)]

@@ -1,0 +1,33 @@
+name: team-inbox
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: team_inbox
+    volumes:
+      - db-data:/var/lib/postgresql/data # survives crashes and "docker compose down"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d team_inbox -h 127.0.0.1"]
+      interval: 2s
+      retries: 30
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-postgres}@db:5432/team_inbox
+      INGEST_API_KEY: ${INGEST_API_KEY:-demo-intake-key}
+      TEAM_SIGNUP_CODE: ${TEAM_SIGNUP_CODE:-1234}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TEAM_TIMEZONE: ${TEAM_TIMEZONE:-Asia/Kolkata}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+
+volumes:
+  db-data:

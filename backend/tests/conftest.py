@@ -27,8 +27,6 @@ from sqlalchemy import text  # noqa: E402
 from app.core.database import SessionFactory, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
-KEY = {"X-API-Key": "test-key"}
-
 
 @pytest.fixture(scope="session", autouse=True)
 def _database():
@@ -40,6 +38,7 @@ def _database():
 
     asyncio.run(recreate())
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, check=True)
+    subprocess.run([sys.executable, "-m", "scripts.add_team", "--default"], cwd=BACKEND, check=True)
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -47,6 +46,7 @@ async def _clean():
     yield
     async with engine.begin() as connection:
         await connection.execute(text("TRUNCATE users, tasks RESTART IDENTITY CASCADE"))
+        await connection.execute(text("DELETE FROM teams WHERE name <> 'Default team'"))
     await engine.dispose()
 
 
@@ -66,11 +66,11 @@ async def new_client():
 
 @pytest_asyncio.fixture
 async def sign_up(new_client):
-    async def _sign_up(name: str) -> httpx.AsyncClient:
+    async def _sign_up(name: str, code: str = "test-code") -> httpx.AsyncClient:
         client = new_client()
         answer = await client.post("/api/auth/signup", json={
             "name": name, "email": f"{name.lower()}@team.test",
-            "password": "correct horse", "team_code": "test-code",
+            "password": "correct horse", "team_code": code,
         })
         assert answer.status_code == 201, answer.text
         client.user_id = answer.json()["id"]
@@ -95,8 +95,8 @@ def make_email():
 async def send(new_client):
     client = new_client()
 
-    async def _send(email: dict) -> httpx.Response:
-        return await client.post("/api/emails", json=email, headers=KEY)
+    async def _send(email: dict, key: str = "test-key") -> httpx.Response:
+        return await client.post("/api/emails", json=email, headers={"X-API-Key": key})
 
     return _send
 

@@ -8,6 +8,7 @@ class User(SQLModel, table=True):
     __tablename__ = "users"
 
     id: int | None = Field(default=None, primary_key=True)
+    team_id: int = Field(foreign_key="teams.id", index=True)
     email: str = Field(unique=True)
     name: str
     password_hash: str

@@ -5,13 +5,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
-from app.core.exceptions import Conflict, Forbidden, Unauthorized
+from app.core.exceptions import Conflict, Unauthorized
 from app.core.security import (
-    DUMMY_HASH, hash_password, hash_token, new_token, same_secret, verify_password,
+    DUMMY_HASH, hash_password, hash_token, new_token, verify_password,
 )
 from app.models import User
 from app.repositories import user_repo
 from app.schemas.auth import LoginIn, SignupIn
+from app.services import team_service
 
 
 async def _start_session(db: AsyncSession, user: User) -> str:
@@ -22,10 +23,10 @@ async def _start_session(db: AsyncSession, user: User) -> str:
 
 
 async def signup(db: AsyncSession, data: SignupIn) -> tuple[User, str]:
-    # Without the code anyone could join, and only team members may read emails
-    if not same_secret(data.team_code, settings.team_signup_code):
-        raise Forbidden("The team code is not right. Ask a teammate for it.")
+    # The code decides which team's emails this person may read
+    team = await team_service.team_for_code(db, data.team_code)
     user = User(
+        team_id=team.id,
         name=data.name,
         email=data.email,
         password_hash=await asyncio.to_thread(hash_password, data.password),

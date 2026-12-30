@@ -1,3 +1,4 @@
+import json
 from typing import Any
 
 from sqlalchemy import Text, cast, func, text, tuple_, update
@@ -10,15 +11,15 @@ from app.models import Email, Task, TaskEvent, User
 INTAKE_LOCK = 7_401_001
 
 
-async def lock_intake(db: AsyncSession) -> None:
-    """File emails one at a time; released when the transaction ends."""
-    await db.exec(text("SELECT pg_advisory_xact_lock(:key)").bindparams(key=INTAKE_LOCK))
+async def lock_intake(db: AsyncSession, team_id: int) -> None:
+    """File the emails of a team one at a time; released when the transaction ends."""
+    await db.exec(text("SELECT pg_advisory_xact_lock(:key, :team)").bindparams(key=INTAKE_LOCK, team=team_id))
 
 
-async def lock(db: AsyncSession, task_ids: list[int]) -> list[Task]:
+async def lock(db: AsyncSession, team_id: int, task_ids: list[int]) -> list[Task]:
     query = (
         select(Task)
-        .where(col(Task.id).in_(task_ids))
+        .where(col(Task.id).in_(task_ids), Task.team_id == team_id)
         .order_by(col(Task.id))
         .with_for_update()
         .execution_options(populate_existing=True)
@@ -26,17 +27,18 @@ async def lock(db: AsyncSession, task_ids: list[int]) -> list[Task]:
     return list((await db.exec(query)).all())
 
 
-async def get(db: AsyncSession, task_id: int) -> Task | None:
-    query = select(Task).where(Task.id == task_id).execution_options(populate_existing=True)
+async def get(db: AsyncSession, team_id: int, task_id: int) -> Task | None:
+    query = select(Task).where(Task.id == task_id, Task.team_id == team_id).execution_options(populate_existing=True)
     return (await db.exec(query)).first()
 
 
-async def take(db: AsyncSession, task_id: int, user_id: int) -> bool:
+async def take(db: AsyncSession, team_id: int, task_id: int, user_id: int) -> bool:
     """One statement decides the winner, so two people can never both get the task."""
     result = await db.exec(
         update(Task)
         .where(
             col(Task.id) == task_id,
+            col(Task.team_id) == team_id,
             col(Task.assignee_id).is_(None),
             col(Task.status) == "open",
             col(Task.merged_into_id).is_(None),
@@ -48,13 +50,13 @@ async def take(db: AsyncSession, task_id: int, user_id: int) -> bool:
 
 
 async def page(
-    db: AsyncSession, view: str, user_id: int, tsquery: str | None,
+    db: AsyncSession, team_id: int, view: str, user_id: int, tsquery: str | None,
     cursor: tuple[Any, int] | None, limit: int,
 ) -> list[tuple[Task, str | None]]:
     query = (
         select(Task, User.name)
         .join(User, col(User.id) == Task.assignee_id, isouter=True)
-        .where(col(Task.merged_into_id).is_(None))
+        .where(Task.team_id == team_id, col(Task.merged_into_id).is_(None))
     )
     if view in ("open", "done"):
         query = query.where(Task.status == view)
@@ -66,6 +68,7 @@ async def page(
         query = query.where(col(Task.has_new_reply))
     if tsquery:
         matching = select(Email.task_id).where(
+            Email.team_id == team_id,
             col(Email.search_vector).op("@@")(cast(cast(tsquery, Text), TSQUERY))
         )
         query = query.where(col(Task.id).in_(matching))
@@ -94,6 +97,7 @@ async def events(db: AsyncSession, task_id: int, limit: int) -> list[tuple[TaskE
     return list((await db.exec(query)).all())
 
 
-async def notify(db: AsyncSession, payload: str) -> None:
+async def notify(db: AsyncSession, team_id: int, task_id: int) -> None:
     """Delivered by PostgreSQL only if, and when, this transaction commits."""
+    payload = json.dumps({"type": "task", "team": team_id, "id": task_id})
     await db.exec(select(func.pg_notify("team_inbox", payload)))

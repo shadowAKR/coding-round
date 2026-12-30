@@ -1,6 +1,5 @@
 import base64
 import binascii
-import json
 from datetime import datetime
 from typing import Any
 
@@ -45,7 +44,7 @@ async def list_tasks(db: AsyncSession, user: User, view: str, q: str, cursor: st
     if q.strip() and tsquery is None:
         return TaskPage(items=[], next_cursor=None)  # only punctuation: nothing can match
     position = _decode_cursor(cursor) if cursor else None
-    rows = await task_repo.page(db, view, user.id, tsquery, position, PAGE_SIZE + 1)
+    rows = await task_repo.page(db, user.team_id, view, user.id, tsquery, position, PAGE_SIZE + 1)
     more, rows = len(rows) > PAGE_SIZE, rows[:PAGE_SIZE]
     return TaskPage(
         items=[_out(task, name) for task, name in rows],
@@ -53,18 +52,18 @@ async def list_tasks(db: AsyncSession, user: User, view: str, q: str, cursor: st
     )
 
 
-async def _find(db: AsyncSession, task_id: int) -> Task:
+async def _find(db: AsyncSession, team_id: int, task_id: int) -> Task:
     """Follow merges, so an old link still opens the conversation."""
-    task = await task_repo.get(db, task_id)
+    task = await task_repo.get(db, team_id, task_id)
     while task and task.merged_into_id:
-        task = await task_repo.get(db, task.merged_into_id)
+        task = await task_repo.get(db, team_id, task.merged_into_id)
     if task is None:
         raise NotFound("This task does not exist.")
     return task
 
 
-async def get_detail(db: AsyncSession, task_id: int, email_limit: int) -> TaskDetail:
-    task = await _find(db, task_id)
+async def get_detail(db: AsyncSession, user: User, task_id: int, email_limit: int) -> TaskDetail:
+    task = await _find(db, user.team_id, task_id)
     out = await _with_name(db, task)
     emails = await email_repo.latest(db, task.id, email_limit)
     events = await task_repo.events(db, task.id, 50)
@@ -80,13 +79,13 @@ async def _conflict(db: AsyncSession, message: str, task: Task) -> Conflict:
 
 
 async def take(db: AsyncSession, user: User, task_id: int) -> TaskOut:
-    if await task_repo.take(db, task_id, user.id):
+    if await task_repo.take(db, user.team_id, task_id, user.id):
         task_repo.add_event(db, task_id, "taken", user.id)
-        await task_repo.notify(db, json.dumps({"type": "task", "id": task_id}))
+        await task_repo.notify(db, user.team_id, task_id)
         await db.commit()
-        return await _with_name(db, await _find(db, task_id))
+        return await _with_name(db, await _find(db, user.team_id, task_id))
 
-    task = await _find(db, task_id)
+    task = await _find(db, user.team_id, task_id)
     if task.id != task_id:
         raise await _conflict(db, "This task was joined with another one. Please look at it again.", task)
     if task.assignee_id == user.id and task.status == "open":
@@ -110,19 +109,19 @@ async def _what_changed(db: AsyncSession, task: Task) -> str:
     return "This task changed"
 
 
-async def lock_one(db: AsyncSession, task_id: int) -> Task:
-    locked = await task_repo.lock(db, [task_id])
+async def lock_one(db: AsyncSession, user: User, task_id: int) -> Task:
+    locked = await task_repo.lock(db, user.team_id, [task_id])
     if not locked:
         raise NotFound("This task does not exist.")
     task = locked[0]
     if task.merged_into_id:
-        target = await _find(db, task_id)
+        target = await _find(db, user.team_id, task_id)
         raise await _conflict(db, "This task was joined with another one. Please look at it again.", target)
     return task
 
 
 async def update(db: AsyncSession, user: User, task_id: int, patch: TaskPatch) -> TaskOut:
-    task = await lock_one(db, task_id)
+    task = await lock_one(db, user, task_id)
     if task.version != patch.version:
         reason = await _what_changed(db, task)
         raise await _conflict(
@@ -133,7 +132,7 @@ async def update(db: AsyncSession, user: User, task_id: int, patch: TaskPatch) -
     changes: list[tuple[str, dict[str, Any]]] = []
     if "assignee_id" in sent and patch.assignee_id != task.assignee_id:
         person = await user_repo.by_id(db, patch.assignee_id) if patch.assignee_id else None
-        if patch.assignee_id and person is None:
+        if patch.assignee_id and (person is None or person.team_id != user.team_id):
             raise Invalid("This person is not in the team.")
         previous = await user_repo.by_id(db, task.assignee_id) if task.assignee_id else None
         task.assignee_id = patch.assignee_id
@@ -151,6 +150,6 @@ async def update(db: AsyncSession, user: User, task_id: int, patch: TaskPatch) -
         db.add(task)
         for kind, details in changes:
             task_repo.add_event(db, task.id, kind, user.id, **details)
-        await task_repo.notify(db, json.dumps({"type": "task", "id": task.id}))
+        await task_repo.notify(db, user.team_id, task.id)
     await db.commit()
     return await _with_name(db, task)

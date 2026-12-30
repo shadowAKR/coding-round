@@ -1,4 +1,3 @@
-import json
 from datetime import UTC, datetime
 
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -38,34 +37,38 @@ async def _merge(db: AsyncSession, keep: Task, other: Task) -> None:
     other.merged_into_id = keep.id
     other.version += 1
     db.add(other)
-    await task_repo.notify(db, json.dumps({"type": "task", "id": other.id}))
+    await task_repo.notify(db, other.team_id, other.id)
 
 
-async def receive(db: AsyncSession, data: EmailIn, author_id: int | None = None) -> EmailAccepted:
+async def receive(
+    db: AsyncSession, team_id: int, data: EmailIn, author_id: int | None = None
+) -> EmailAccepted:
     """Save an email and file it in its conversation. Returns only after the commit."""
-    if existing := await email_repo.by_external_id(db, data.id):
+    if existing := await email_repo.by_external_id(db, team_id, data.id):
         return _as_duplicate(existing, data)
     search_words = index_words(data.from_address, data.subject, data.body)
 
     # From here on one email at a time, so an email and its reply always see each other
-    await task_repo.lock_intake(db)
-    if existing := await email_repo.by_external_id(db, data.id):
+    await task_repo.lock_intake(db, team_id)
+    if existing := await email_repo.by_external_id(db, team_id, data.id):
         return _as_duplicate(existing, data)
 
-    task_ids = await email_repo.related_task_ids(db, data.id, data.reply_to)
+    task_ids = await email_repo.related_task_ids(db, team_id, data.id, data.reply_to)
     if task_ids:
-        task, *others = await task_repo.lock(db, task_ids)
+        task, *others = await task_repo.lock(db, team_id, task_ids)
         for other in others:
             await _merge(db, task, other)
         task.version += 1
     else:
-        task = Task(subject=data.subject, sender=data.from_address, last_email_at=data.sent_at)
+        task = Task(
+            team_id=team_id, subject=data.subject, sender=data.from_address, last_email_at=data.sent_at
+        )
         db.add(task)
         await db.flush()
 
     await email_repo.add(
         db, search_words,
-        external_id=data.id, reply_to=data.reply_to, task_id=task.id,
+        team_id=team_id, external_id=data.id, reply_to=data.reply_to, task_id=task.id,
         from_address=data.from_address, subject=data.subject, body=data.body,
         sent_at=data.sent_at, author_id=author_id,
     )
@@ -77,6 +80,6 @@ async def receive(db: AsyncSession, data: EmailIn, author_id: int | None = None)
     task.has_new_reply = task.status == "done" and (task.has_new_reply or author_id is None)
     db.add(task)
     task_repo.add_event(db, task.id, "email", author_id, sender=data.from_address)
-    await task_repo.notify(db, json.dumps({"type": "task", "id": task.id}))
+    await task_repo.notify(db, team_id, task.id)
     await db.commit()
     return EmailAccepted(id=data.id, task_id=task.id, duplicate=False)

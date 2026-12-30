@@ -10,17 +10,20 @@ from app.models import Email
 _COLUMNS = [c for c in Email.__table__.c if c.name != "search_vector"]
 
 
-async def by_external_id(db: AsyncSession, external_id: str) -> Any | None:
-    query = select(*_COLUMNS).where(col(Email.external_id) == external_id)
+async def by_external_id(db: AsyncSession, team_id: int, external_id: str) -> Any | None:
+    query = select(*_COLUMNS).where(col(Email.team_id) == team_id, col(Email.external_id) == external_id)
     return (await db.exec(query)).first()
 
 
-async def related_task_ids(db: AsyncSession, external_id: str, reply_to: str | None) -> list[int]:
+async def related_task_ids(
+    db: AsyncSession, team_id: int, external_id: str, reply_to: str | None
+) -> list[int]:
     """Tasks that hold a reply to this email, its parent, or another reply to that parent."""
     matches = [col(Email.reply_to) == external_id]
     if reply_to is not None:
         matches += [col(Email.external_id) == reply_to, col(Email.reply_to) == reply_to]
-    return list((await db.exec(select(Email.task_id).where(or_(*matches)).distinct())).all())
+    query = select(Email.task_id).where(Email.team_id == team_id, or_(*matches)).distinct()
+    return list((await db.exec(query)).all())
 
 
 async def add(db: AsyncSession, index_words: list[str], **values: Any) -> None:

@@ -12,8 +12,8 @@ class Task(SQLModel, table=True):
     __tablename__ = "tasks"
     __table_args__ = (
         CheckConstraint("status IN ('open', 'done')", name="ck_tasks_status"),
-        Index("ix_tasks_recent", text("last_email_at DESC"), text("id DESC"), postgresql_where=_LIVE),
-        Index("ix_tasks_status_recent", "status", text("last_email_at DESC"), text("id DESC"), postgresql_where=_LIVE),
+        Index("ix_tasks_recent", "team_id", text("last_email_at DESC"), text("id DESC"), postgresql_where=_LIVE),
+        Index("ix_tasks_status_recent", "team_id", "status", text("last_email_at DESC"), text("id DESC"), postgresql_where=_LIVE),
         Index(
             "ix_tasks_assignee_recent",
             "assignee_id", "status", text("last_email_at DESC"), text("id DESC"),
@@ -21,12 +21,13 @@ class Task(SQLModel, table=True):
         ),
         Index(
             "ix_tasks_new_reply",
-            text("last_email_at DESC"), text("id DESC"),
+            "team_id", text("last_email_at DESC"), text("id DESC"),
             postgresql_where=text("merged_into_id IS NULL AND has_new_reply"),
         ),
     )
 
     id: int | None = Field(default=None, primary_key=True)
+    team_id: int = Field(foreign_key="teams.id")
     subject: str
     sender: str
     status: str = "open"

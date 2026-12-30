@@ -29,7 +29,7 @@ export function InboxPage({ me }: { me: User }) {
       <header className="flex items-center gap-4 bg-ink px-4 py-2.5 text-white">
         <span className="font-semibold">Team Inbox</span>
         <span role="status" className="flex-1 text-sm text-white/80">{connected ? '' : 'Connection lost. Reconnecting…'}</span>
-        <span className="hidden text-sm sm:inline">{me.name}</span>
+        <span className="hidden text-sm sm:inline">{me.name} · {me.team}</span>
         <Button className="text-ink" onClick={() => logout.mutate()}>Sign out</Button>
       </header>
       <div className="flex min-h-0 flex-1">

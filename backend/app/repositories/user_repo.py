@@ -15,8 +15,8 @@ async def by_id(db: AsyncSession, user_id: int) -> User | None:
     return await db.get(User, user_id)
 
 
-async def all_users(db: AsyncSession) -> list[User]:
-    return list((await db.exec(select(User).order_by(User.name, col(User.id)))).all())
+async def in_team(db: AsyncSession, team_id: int) -> list[User]:
+    return list((await db.exec(select(User).where(User.team_id == team_id).order_by(User.name, col(User.id)))).all())
 
 
 async def by_token_hash(db: AsyncSession, token_hash: str) -> User | None:

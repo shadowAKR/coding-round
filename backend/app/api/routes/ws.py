@@ -6,6 +6,7 @@ from app.api.deps import SESSION_COOKIE
 from app.api.origin import same_origin
 from app.core.database import SessionFactory
 from app.core.exceptions import Unauthorized
+from app.models import User
 from app.services import auth_service
 from app.services.live_service import hub
 
@@ -14,14 +15,13 @@ RECHECK_SECONDS = 30
 SIGNED_OUT = 4401
 
 
-async def _signed_in(socket: WebSocket) -> bool:
+async def _signed_in(socket: WebSocket) -> User | None:
     # A short database session of its own: 20 open sockets must not hold 20 connections
     async with SessionFactory() as db:
         try:
-            await auth_service.current_user(db, socket.cookies.get(SESSION_COOKIE))
-            return True
+            return await auth_service.current_user(db, socket.cookies.get(SESSION_COOKIE))
         except Unauthorized:
-            return False
+            return None
 
 
 async def _send(socket: WebSocket, queue: asyncio.Queue[str]) -> None:
@@ -41,11 +41,12 @@ async def _wait_until_closed(socket: WebSocket) -> None:
 
 @router.websocket("/api/ws")
 async def live(socket: WebSocket) -> None:
-    if not same_origin(socket.headers) or not await _signed_in(socket):
+    user = await _signed_in(socket) if same_origin(socket.headers) else None
+    if user is None:
         await socket.close(SIGNED_OUT)
         return
     await socket.accept()
-    queue = hub.subscribe()
+    queue = hub.subscribe(user.team_id)
     tasks = [asyncio.create_task(_send(socket, queue)), asyncio.create_task(_wait_until_closed(socket))]
     try:
         await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)

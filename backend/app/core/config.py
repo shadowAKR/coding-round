@@ -15,6 +15,7 @@ class Settings:
     team_signup_code: str
     cookie_secure: bool
     team_timezone: str
+    default_team_name: str
     session_days: int = 14
 
     @property
@@ -35,4 +36,5 @@ settings = Settings(
     team_signup_code=_required("TEAM_SIGNUP_CODE"),
     cookie_secure=os.environ.get("COOKIE_SECURE", "false").lower() == "true",
     team_timezone=os.environ.get("TEAM_TIMEZONE", "Asia/Kolkata"),
+    default_team_name=os.environ.get("DEFAULT_TEAM_NAME", "Default team"),
 )
